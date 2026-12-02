@@ -137,11 +137,13 @@ which ``add_visibility_measures`` adds as ``is_line`` and ``is_on_screen``:
 
 The defaults are the settings the sightline lab measured with and csgo-ppp's
 ``player_visibility_notice`` uses. Pass ``smoke_max``, ``blind_max`` or
-``aspect="4:3"`` for others; ``smoke_max=1`` asks for no smoke at all. A null
-``smoke_distance`` (no smoke data in the demo) counts as no smoke. Where a
-human took over a bot, ``player_visibility`` holds a tick twice, once per
-``_fixed`` id, and each gets its own spans. A frame that lacks a column they
-need raises ``MissingColumns``.
+``aspect="4:3"`` for others; ``smoke_max=1`` asks for under 1 unit, the lab's
+strict setting. A null ``smoke_distance`` (no smoke data in the demo) counts as
+no smoke, and a null ``viewer_blind_seconds`` as not blind. Where a human took
+over a bot, ``player_visibility`` holds a tick twice, once per ``_fixed`` id,
+and each gets its own spans. A frame that lacks a column they need raises
+``MissingColumns``.
+
 Exports
 -------
 

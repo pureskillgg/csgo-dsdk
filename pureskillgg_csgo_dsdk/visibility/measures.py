@@ -42,16 +42,18 @@ def add_visibility_measures(
         is_on_screen = is_line & is_in_fov_<aspect>
                        & (viewer_blind_seconds < blind_max)
 
-    A null smoke_distance (the demo has no smoke data) counts as no smoke.
-    The columns are added to df in place, as bool, and df is returned. A
-    pair with no row on a tick has neither: walls hide the target, or one of
-    the two is dead.
+    A null smoke_distance (the demo has no smoke data) counts as no smoke, a
+    null viewer_blind_seconds as not blind, and a null is_in_fov as out of
+    view. The columns are added to df in place, as bool, and df is returned.
+    A pair with no row on a tick has neither: walls hide the target, or one
+    of the two is dead.
 
     Keywords:
         df (dataframe): The player_visibility channel.
         smoke_max (number): Default value: 40
             Units of smoke on the line from which it no longer counts as a
-            line. Use a tiny value, such as 1, for "no smoke at all".
+            line. smoke_max=1 asks for under 1 unit, the sightline lab's
+            strict setting.
         blind_max (number): Default value: 2
             Seconds of flash blindness left from which the viewer no longer
             counts as seeing.
@@ -67,11 +69,8 @@ def add_visibility_measures(
     _require(df, ["smoke_distance", fov, "viewer_blind_seconds"], "visibility measures")
     line = df["smoke_distance"].fillna(0).to_numpy(dtype=np.float64) < smoke_max
     df["is_line"] = line
-    df["is_on_screen"] = (
-        line
-        & df[fov].to_numpy(dtype=bool)
-        & (df["viewer_blind_seconds"].to_numpy(dtype=np.float64) < blind_max)
-    )
+    blind = df["viewer_blind_seconds"].fillna(0).to_numpy(dtype=np.float64)
+    df["is_on_screen"] = line & _flags(df[fov]) & (blind < blind_max)
     return df
 
 
@@ -90,7 +89,7 @@ def visibility_spans(
     Keywords:
         df (dataframe): The player_visibility channel, with the measure's
             column: add_visibility_measures adds is_line and is_on_screen.
-            Any bool column works.
+            Any bool column works; a null in it counts as False.
         measure (string): Default value: "is_on_screen"
             The bool column to make spans of.
         tick_rate (number): Default value: 64
@@ -103,16 +102,19 @@ def visibility_spans(
             max_points_clear, is_head_clear (on any tick), and
             viewer_id_fixed and target_id_fixed when df has them. Where a
             human took over a bot, player_visibility holds a tick twice, once
-            per fixed id; each gets its own spans.
+            per fixed id; each gets its own spans. Without the fixed ids, the
+            two rows of such a tick count once.
     """
     _require(
         df,
         list(_PAIR) + ["tick", measure, "points_clear", "is_head_clear"],
         "visibility spans",
     )
+    if not pd.api.types.is_bool_dtype(df[measure]):
+        raise TypeError(f"{measure} must be a bool column: it is {df[measure].dtype}")
     fixed = [c for c in _FIXED if c in df.columns]
     keys = list(_PAIR) + fixed
-    rows = df.loc[df[measure].to_numpy(dtype=bool), keys + _VALUES]
+    rows = df.loc[_flags(df[measure]), keys + _VALUES]
     rows = rows.sort_values(keys + ["tick"], kind="stable")
     out_columns = _out_columns(fixed)
     if rows.empty:
@@ -122,7 +124,9 @@ def visibility_spans(
     pair = rows.groupby(keys, dropna=False, sort=False).ngroup().to_numpy()
     tick = rows["tick"].to_numpy(dtype=np.int64)
     new = np.ones(len(rows), dtype=bool)
-    new[1:] = (pair[1:] != pair[:-1]) | (tick[1:] - tick[:-1] != 1)
+    # a tick twice (a bot taken over, with no fixed ids to tell them apart)
+    # stays in its run
+    new[1:] = (pair[1:] != pair[:-1]) | (tick[1:] - tick[:-1] > 1)
     run = np.cumsum(new)
     grouped = rows.assign(_run=run).groupby("_run", sort=False)
     spans = grouped.agg(
@@ -158,6 +162,11 @@ def _types(df: pd.DataFrame, columns: Sequence[str]) -> dict:
     return {
         c: types.get(c, df[c].dtype if c in df.columns else "int64") for c in columns
     }
+
+
+def _flags(column: pd.Series) -> np.ndarray:
+    """A bool column as a numpy array, a null as False."""
+    return column.fillna(False).to_numpy(dtype=bool)
 
 
 def _require(df: pd.DataFrame, columns: Sequence[str], what: str) -> None:

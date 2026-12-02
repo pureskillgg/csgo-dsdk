@@ -88,6 +88,34 @@ def test_spans_keep_pairs_rounds_and_fixed_ids_apart():
     assert pd.isna(spans.target_id_fixed.iloc[2])
 
 
+def test_nulls_count_as_no_smoke_not_blind_and_out_of_view():
+    df = rows(
+        [10, 11, 12],
+        smoke_distance=[np.nan, 0.0, 0.0],
+        viewer_blind_seconds=[np.nan, 0.0, 0.0],
+        is_in_fov_16_9=pd.array([True, pd.NA, True], dtype="boolean"),
+    )
+    add_visibility_measures(df)
+    assert df.is_line.tolist() == [True, True, True]
+    assert df.is_on_screen.tolist() == [True, False, True]
+
+
+def test_a_tick_held_twice_without_fixed_ids_stays_in_its_span():
+    df = rows([10, 11, 11, 12])
+    spans = visibility_spans(add_visibility_measures(df))
+    assert spans[["tick", "end_tick"]].values.tolist() == [[10, 12]]
+    assert spans.duration.tolist() == pytest.approx([3 / 64])
+
+
+def test_spans_need_a_bool_measure_and_their_columns():
+    df = add_visibility_measures(rows([10, 11]))
+    with pytest.raises(TypeError):
+        visibility_spans(df, measure="points_clear")
+    with pytest.raises(MissingColumns) as err:
+        visibility_spans(df.drop(columns=["is_head_clear"]))
+    assert err.value.columns == ["is_head_clear"]
+
+
 def test_no_rows_no_spans():
     spans = visibility_spans(add_visibility_measures(rows([])))
     assert spans.empty
