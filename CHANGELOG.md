@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `add_visibility_measures` and `visibility_spans`, for csgo-ppp's `player_visibility` channel. The first adds `is_line` (`smoke_distance` under `smoke_max`, 40 units by default, a null counting as no smoke) and `is_on_screen` (a line, `is_in_fov_16_9` or with `aspect="4:3"` `is_in_fov_4_3`, and `viewer_blind_seconds` under `blind_max`, 2 by default), in place. The second makes one row per unbroken run of ticks a measure holds for a pair in a round: `tick`, `end_tick`, `duration`, `max_points_clear`, `is_head_clear`, and the `_fixed` ids when the frame has them. They give the same spans as igl-gotv-v2's sightline lab.
 - The PII scrubber redacts two FACEIT identifiers. In `convar`, the value of `mp_guardian_bomb_plant_custom_x_mark_location` becomes `"redacted"`: FACEIT servers put their match id there, and the id opens the public match room with every player in it. In csgo-rushb's `team_info` channel, read when a CSDS has it, every `clan_name` that is set becomes `"redacted"`: FACEIT names each team after a player (`team_<nickname>`). Empty names, as Valve matchmaking sends, stay empty. The rows stay. CSDS without the channel scrub as before.
 
 ## 3.5.1

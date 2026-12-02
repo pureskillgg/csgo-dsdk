@@ -13,5 +13,10 @@ from .player_vector import (
     player_vector_source_columns,
     PLAYER_VECTOR_DERIVED_COLUMNS,
 )
+from .visibility import (
+    add_visibility_measures,
+    visibility_spans,
+    VISIBILITY_MEASURES,
+)
 from .errors import MissingColumns
 from .errors import UnsupportedChannelStructure
