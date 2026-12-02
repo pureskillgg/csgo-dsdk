@@ -165,6 +165,10 @@ Exports
        or ``second``
    * - ``pureskillgg_csgo_dsdk.player_vector``'s ``calc_*`` functions
      - csgo-ppp's converter, which computes the same columns step by step
+   * - ``add_visibility_measures``, ``visibility_spans``,
+       ``VISIBILITY_MEASURES``
+     - readers of ``player_visibility`` that need a line, on screen or their
+       spans
    * - ``MissingColumns``, ``UnsupportedChannelStructure``
      - raised when a DataFrame lacks a required column
 
