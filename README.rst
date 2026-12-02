@@ -113,6 +113,35 @@ more than one match, such as a tome, pass
 ``group_by=["match_key", "player_id", "round"]``. A frame that lacks a column
 they are computed from raises ``MissingColumns``.
 
+Visibility measures and spans
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+csgo-ppp's ``player_visibility`` channel stores layers, not verdicts: which
+body points have no wall between them and the viewer's eye, units of smoke on
+the line, whether a clear point is in the viewer's view, and the viewer's
+remaining flash blindness. "A line" and "on screen" are formulas over them,
+which ``add_visibility_measures`` adds as ``is_line`` and ``is_on_screen``:
+
+.. code-block:: python
+
+    from pureskillgg_csgo_dsdk import add_visibility_measures, visibility_spans
+
+    vis = loader.get_channel({"channel": "player_visibility"})
+    add_visibility_measures(vis)  # added in place
+    # is_line      = smoke_distance.fillna(0) < 40
+    # is_on_screen = is_line & is_in_fov_16_9 & (viewer_blind_seconds < 2)
+
+    spans = visibility_spans(vis, measure="is_on_screen")
+    # one row per unbroken stretch: round, viewer_id, target_id, tick,
+    # end_tick, duration (seconds), max_points_clear, is_head_clear
+
+The defaults are the settings the sightline lab measured with and csgo-ppp's
+``player_visibility_notice`` uses. Pass ``smoke_max``, ``blind_max`` or
+``aspect="4:3"`` for others; ``smoke_max=1`` asks for no smoke at all. A null
+``smoke_distance`` (no smoke data in the demo) counts as no smoke. Where a
+human took over a bot, ``player_visibility`` holds a tick twice, once per
+``_fixed`` id, and each gets its own spans. A frame that lacks a column they
+need raises ``MissingColumns``.
 Exports
 -------
 
